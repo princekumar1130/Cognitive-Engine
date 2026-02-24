@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Assistant</title>
+
+<!-- Google Font -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ========= DESIGN SYSTEM ========= */
+:root{
+  --bg:#0f172a;
+  --panel:#111827;
+  --panel-soft:#1f2937;
+  --accent:#3b82f6;
+  --accent-soft:#60a5fa;
+  --text:#e5e7eb;
+  --muted:#9ca3af;
+  --radius:16px;
+  --radius-sm:10px;
+  --space:8px;
+  --shadow:0 10px 30px rgba(0,0,0,.25);
+}
+
+/* ========= GLOBAL ========= */
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Inter',sans-serif;
+  background:linear-gradient(160deg,#0f172a,#020617);
+  color:var(--text);
+  height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+/* ========= APP CONTAINER ========= */
+.app{
+  width:100%;
+  max-width:900px;
+  height:92vh;
+  background:var(--panel);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.05);
+}
+
+/* ========= HEADER ========= */
+.header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:16px 20px;
+  border-bottom:1px solid rgba(255,255,255,.06);
+  background:rgba(255,255,255,.02);
+  backdrop-filter:blur(10px);
+}
+
+.brand{
+  font-weight:600;
+  letter-spacing:.3px;
+}
+
+.status{
+  font-size:13px;
+  color:var(--muted);
+}
+
+/* ========= CHAT AREA ========= */
+.chat{
+  flex:1;
+  overflow-y:auto;
+  padding:24px;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+  scroll-behavior:smooth;
+}
+
+/* scrollbar */
+.chat::-webkit-scrollbar{width:6px}
+.chat::-webkit-scrollbar-thumb{
+  background:rgba(255,255,255,.08);
+  border-radius:10px;
+}
+
+/* ========= MESSAGES ========= */
+.msg{
+  display:flex;
+  animation:fadeIn .25s ease;
+}
+
+.user{justify-content:flex-end;}
+.bot{justify-content:flex-start;}
+
+.bubble{
+  max-width:75%;
+  padding:12px 16px;
+  border-radius:var(--radius-sm);
+  font-size:14px;
+  line-height:1.45;
+  transform:translateY(10px);
+  animation:slideUp .25s ease forwards;
+}
+
+.user .bubble{
+  background:linear-gradient(135deg,var(--accent),var(--accent-soft));
+  color:white;
+  border-bottom-right-radius:4px;
+}
+
+.bot .bubble{
+  background:var(--panel-soft);
+  border-bottom-left-radius:4px;
+}
+
+.meta{
+  font-size:11px;
+  margin-top:6px;
+  opacity:.6;
+}
+
+/* ========= INPUT AREA ========= */
+.input-area{
+  border-top:1px solid rgba(255,255,255,.06);
+  padding:12px;
+  display:flex;
+  gap:8px;
+  background:rgba(255,255,255,.02);
+  backdrop-filter:blur(10px);
+}
+
+input{
+  flex:1;
+  background:var(--panel-soft);
+  border:none;
+  color:var(--text);
+  padding:14px 14px;
+  border-radius:var(--radius-sm);
+  font-size:14px;
+  outline:none;
+  transition:.2s;
+}
+
+input:focus{
+  box-shadow:0 0 0 2px rgba(59,130,246,.35);
+}
+
+button{
+  border:none;
+  background:linear-gradient(135deg,var(--accent),var(--accent-soft));
+  color:white;
+  padding:0 20px;
+  border-radius:var(--radius-sm);
+  font-weight:500;
+  cursor:pointer;
+  transition:.2s;
+}
+
+button:hover{
+  transform:translateY(-1px);
+  box-shadow:0 6px 14px rgba(59,130,246,.35);
+}
+
+button:active{
+  transform:scale(.97);
+}
+
+/* ========= TYPING ========= */
+.typing{
+  display:flex;
+  gap:4px;
+  padding:8px 12px;
+}
+.dot{
+  width:6px;height:6px;
+  background:var(--muted);
+  border-radius:50%;
+  animation:bounce 1.2s infinite;
+}
+.dot:nth-child(2){animation-delay:.2s}
+.dot:nth-child(3){animation-delay:.4s}
+
+/* ========= ANIMATIONS ========= */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{to{transform:translateY(0)}}
+@keyframes bounce{
+  0%,80%,100%{transform:scale(0)}
+  40%{transform:scale(1)}
+}
+
+/* ========= RESPONSIVE ========= */
+@media(max-width:640px){
+  .app{height:100vh;border-radius:0}
+  .chat{padding:16px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="brand">◉ Cognitive Engine</div>
+    <div class="status">Active</div>
+  </div>
+
+  <div id="chat" class="chat"></div>
+
+  <div class="input-area">
+    <input id="input" placeholder="Ask anything…" autocomplete="off"/>
+    <button onclick="send()">Send</button>
+  </div>
+</div>
+
+<script>
+const chat = document.getElementById("chat");
+const input = document.getElementById("input");
+
+/* add message bubble */
+function addMessage(text, sender, source=""){
+  const msg = document.createElement("div");
+  msg.className = "msg " + sender;
+
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.innerHTML = text;
+
+  if(source){
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = source;
+    bubble.appendChild(meta);
+  }
+
+  msg.appendChild(bubble);
+  chat.appendChild(msg);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+/* typing indicator */
+function typingIndicator(){
+  const wrap = document.createElement("div");
+  wrap.className="msg bot";
+  wrap.id="typing";
+
+  const bubble = document.createElement("div");
+  bubble.className="bubble typing";
+
+  bubble.innerHTML = `
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+  `;
+
+  wrap.appendChild(bubble);
+  chat.appendChild(wrap);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function removeTyping(){
+  const t=document.getElementById("typing");
+  if(t) t.remove();
+}
+
+/* send question */
+async function send(){
+  const text = input.value.trim();
+  if(!text) return;
+
+  addMessage(text,"user");
+  input.value="";
+  typingIndicator();
+
+  try{
+    const res = await fetch("/ask",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({question:text})
+    });
+
+    const data = await res.json();
+    removeTyping();
+    addMessage(data.answer,"bot","Source: "+data.source);
+
+  }catch{
+    removeTyping();
+    addMessage("Server error. Please try again.","bot");
+  }
+}
+
+/* send with Enter */
+input.addEventListener("keydown",e=>{
+  if(e.key==="Enter") send();
+});
+
+/* welcome message */
+addMessage("Hello! Ask me anything.","bot");
+</script>
+
+</body>
+</html>
